@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --color-forest-900: #0d4225;
+  --color-forest-800: #145d35;
+  --color-forest-700: #197343;
+  --color-mint-50: #ecfdf5;
+  --color-mint-100: #d1fae5;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f6f8f7;
+  color: #111c16;
+}
+
+.font-display {
+  font-family: var(--font-serif);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
