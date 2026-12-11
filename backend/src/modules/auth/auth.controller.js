@@ -5,8 +5,8 @@ import { env } from "../../config/env.js";
 
 const SESSION_COOKIE_OPTIONS = {
   httpOnly: true,
-  sameSite: "lax",
-  secure: env.NODE_ENV === "production",
+  sameSite: "none",
+  secure: true,
   maxAge: 7 * 24 * 60 * 60 * 1000,
   path: "/",
 };
