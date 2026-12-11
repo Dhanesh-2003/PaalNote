@@ -4,6 +4,7 @@ import { Milkman } from "../user/milkmen/milkmenModels.js";
 import { User } from "../user/userModel.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { buildPaginationMeta, getPagination } from "../../utils/pagination.js";
+import { escapeSearchPattern } from "../../utils/regex.js";
 import { sendSmsMessage } from "../../config/twilio.js";
 
 const generateMilkmanUsername = (name) => {
@@ -26,8 +27,11 @@ export const listMilkmen = async (query) => {
     filter.status = query.status.toUpperCase();
   }
   if (query.search) {
-    const regex = new RegExp(query.search.trim(), "i");
-    filter.$or = [{ name: regex }, { businessName: regex }, { phone: regex }, { email: regex }];
+    const safePattern = escapeSearchPattern(query.search);
+    if (safePattern) {
+      const regexFilter = { $regex: safePattern, $options: "i" };
+      filter.$or = [{ name: regexFilter }, { businessName: regexFilter }, { phone: regexFilter }, { email: regexFilter }];
+    }
   }
 
   const [items, total] = await Promise.all([

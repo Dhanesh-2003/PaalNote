@@ -2,6 +2,7 @@ import { Farmer } from "../user/farmer/farmerModels.js";
 import { User } from "../user/userModel.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { buildPaginationMeta, getPagination } from "../../utils/pagination.js";
+import { escapeSearchPattern } from "../../utils/regex.js";
 import { normalizeIndianMobile } from "../auth/auth.service.js";
 
 const computeNextBillDate = (cycle) => {
@@ -70,8 +71,11 @@ export const listFarmersForMilkman = async (milkmanId, query) => {
     filter.status = query.status.toUpperCase();
   }
   if (query.search) {
-    const regex = new RegExp(query.search.trim(), "i");
-    filter.$or = [{ farmerName: regex }, { farmerCode: regex }, { mobileNumber: regex }];
+    const safePattern = escapeSearchPattern(query.search);
+    if (safePattern) {
+      const regexFilter = { $regex: safePattern, $options: "i" };
+      filter.$or = [{ farmerName: regexFilter }, { farmerCode: regexFilter }, { mobileNumber: regexFilter }];
+    }
   }
 
   const [items, total] = await Promise.all([

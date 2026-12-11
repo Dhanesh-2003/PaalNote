@@ -1,6 +1,15 @@
 import { sendSuccess } from "../../utils/ApiResponse.js";
 import * as authService from "./auth.service.js";
 import { saveCompressedImage } from "../../middlewares/upload.js";
+import { env } from "../../config/env.js";
+
+const SESSION_COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: env.NODE_ENV === "production",
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+  path: "/",
+};
 
 export const listMilkmenPublicController = async (_req, res, next) => {
   try {
@@ -58,7 +67,8 @@ export const registerFarmerController = async (req, res, next) => {
 export const loginController = async (req, res, next) => {
   try {
     const data = await authService.loginWithUsernamePassword(req.body);
-    return sendSuccess(res, 200, data, "Login successful");
+    res.cookie("paalnote_session", data.token, SESSION_COOKIE_OPTIONS);
+    return sendSuccess(res, 200, { user: data.user, profile: data.profile }, "Login successful");
   } catch (err) {
     next(err);
   }
@@ -67,10 +77,16 @@ export const loginController = async (req, res, next) => {
 export const farmerLoginController = async (req, res, next) => {
   try {
     const data = await authService.loginFarmerWithOtp(req.body);
-    return sendSuccess(res, 200, data, "Farmer login successful");
+    res.cookie("paalnote_session", data.token, SESSION_COOKIE_OPTIONS);
+    return sendSuccess(res, 200, { user: data.user, profile: data.profile }, "Farmer login successful");
   } catch (err) {
     next(err);
   }
+};
+
+export const logoutController = async (_req, res) => {
+  res.clearCookie("paalnote_session", { path: "/" });
+  return sendSuccess(res, 200, { loggedOut: true }, "Logged out");
 };
 
 export const meController = async (req, res, next) => {

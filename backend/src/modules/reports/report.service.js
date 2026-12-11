@@ -3,6 +3,7 @@ import { Expense } from "../expenses/expense.model.js";
 import { MilkRecord } from "../milkrecords/milkRecord.model.js";
 import { Billing } from "../billing/billing.model.js";
 import { Farmer } from "../user/farmer/farmerModels.js";
+import { escapeSearchPattern } from "../../utils/regex.js";
 
 export const getMilkmanDashboardAnalytics = async (milkmanId) => {
   const milkmanObjId = new mongoose.Types.ObjectId(milkmanId);
@@ -136,14 +137,17 @@ export const getMilkmanMilkLedgerReport = async (milkmanId, query = {}) => {
   if (query.farmerId) {
     match.farmerId = new mongoose.Types.ObjectId(query.farmerId);
   } else if (query.search) {
-    const regex = new RegExp(query.search.trim(), "i");
-    const matchingFarmers = await Farmer.find({
-      milkmanId,
-      $or: [{ farmerName: regex }, { farmerCode: regex }, { mobileNumber: regex }],
-    })
-      .select("_id")
-      .lean();
-    match.farmerId = { $in: matchingFarmers.map((f) => f._id) };
+    const safePattern = escapeSearchPattern(query.search);
+    if (safePattern) {
+      const regexFilter = { $regex: safePattern, $options: "i" };
+      const matchingFarmers = await Farmer.find({
+        milkmanId,
+        $or: [{ farmerName: regexFilter }, { farmerCode: regexFilter }, { mobileNumber: regexFilter }],
+      })
+        .select("_id")
+        .lean();
+      match.farmerId = { $in: matchingFarmers.map((f) => f._id) };
+    }
   }
 
   const rows = await MilkRecord.aggregate([

@@ -251,11 +251,10 @@ export default function FarmerDashboard() {
       for (const file of ocrImageFiles) {
         fd.append("images", file);
       }
-      const token = sessionStorage.getItem("paalnote_token");
       const res = await axios.post("/api/extract-table-batch", fd, {
+        withCredentials: true,
         headers: {
           "Content-Type": "multipart/form-data",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
       const rows = (res.data?.data?.rows || []).map((r, i) => ({

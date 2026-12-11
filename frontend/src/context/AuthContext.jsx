@@ -11,15 +11,6 @@ export const AuthProvider = ({ children }) => {
   });
 
   const loadSession = async () => {
-    // Clear any legacy localStorage token so fresh tabs/sessions always require authentication
-    localStorage.removeItem("paalnote_token");
-
-    const token = sessionStorage.getItem("paalnote_token");
-    if (!token) {
-      setSession({ loading: false, user: null, profile: null });
-      return;
-    }
-
     try {
       const res = await api.get("/auth/me");
       setSession({
@@ -28,7 +19,6 @@ export const AuthProvider = ({ children }) => {
         profile: res.data.data.profile,
       });
     } catch {
-      sessionStorage.removeItem("paalnote_token");
       setSession({ loading: false, user: null, profile: null });
     }
   };
@@ -37,14 +27,16 @@ export const AuthProvider = ({ children }) => {
     loadSession();
   }, []);
 
-  const loginWithResponse = ({ token, user, profile }) => {
-    sessionStorage.setItem("paalnote_token", token);
+  const loginWithResponse = ({ user, profile }) => {
     setSession({ loading: false, user, profile });
   };
 
-  const logout = () => {
-    sessionStorage.removeItem("paalnote_token");
-    localStorage.removeItem("paalnote_token");
+  const logout = async () => {
+    try {
+      await api.post("/auth/logout");
+    } catch {
+      // Ignore logout network errors when clearing client state
+    }
     setSession({ loading: false, user: null, profile: null });
   };
 

@@ -48,6 +48,7 @@ router.post(
 );
 
 router.post("/login", authRateLimiter, validate(loginSchema), ctrl.loginController);
+router.post("/logout", ctrl.logoutController);
 router.post("/change-password", authenticate, validate(changePasswordSchema), ctrl.changePasswordController);
 router.post("/farmer/login", authRateLimiter, validate(farmerLoginSchema), ctrl.farmerLoginController);
 router.get("/me", authenticate, ctrl.meController);

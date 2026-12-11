@@ -3,14 +3,26 @@ import { env } from "../config/env.js";
 import { ApiError } from "../utils/ApiError.js";
 import { User } from "../modules/user/userModel.js";
 
+const extractSessionCookie = (cookieHeader = "") => {
+  for (const part of cookieHeader.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === "paalnote_session") {
+      return decodeURIComponent(rest.join("="));
+    }
+  }
+  return "";
+};
+
 export const authenticate = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization || "";
-    if (!authHeader.startsWith("Bearer ")) {
+    const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    const cookieToken = extractSessionCookie(req.headers.cookie);
+    const token = bearerToken || cookieToken;
+    if (!token) {
       throw new ApiError(401, "Authorization token required");
     }
 
-    const token = authHeader.slice(7).trim();
     const decoded = jwt.verify(token, env.JWT_SECRET);
 
     const user = await User.findById(decoded.sub).lean();

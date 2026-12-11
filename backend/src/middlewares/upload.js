@@ -43,13 +43,26 @@ export const uploadOcrImageMemory = multer({
   },
 });
 
+const ALLOWED_UPLOAD_FOLDERS = new Set(["general", "cattle", "milkmen", "farmers", "notebooks"]);
+
 export const saveCompressedImage = async (fileBuffer, folder = "general", options = {}) => {
   const { width = 900, quality = 80 } = options;
-  const targetDir = path.join(UPLOAD_ROOT, folder);
+  const safeFolder = String(folder || "general").trim();
+  if (!ALLOWED_UPLOAD_FOLDERS.has(safeFolder)) {
+    throw new ApiError(400, "Invalid upload folder");
+  }
+
+  const targetDir = path.resolve(UPLOAD_ROOT, safeFolder);
+  if (!targetDir.startsWith(UPLOAD_ROOT + path.sep)) {
+    throw new ApiError(400, "Invalid upload directory path");
+  }
   await fs.mkdir(targetDir, { recursive: true });
 
   const fileName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}.webp`;
-  const outputPath = path.join(targetDir, fileName);
+  const outputPath = path.resolve(targetDir, fileName);
+  if (!outputPath.startsWith(targetDir + path.sep)) {
+    throw new ApiError(400, "Invalid upload file path");
+  }
 
   await sharp(fileBuffer)
     .rotate()
@@ -57,5 +70,5 @@ export const saveCompressedImage = async (fileBuffer, folder = "general", option
     .webp({ quality })
     .toFile(outputPath);
 
-  return `/uploads/${folder}/${fileName}`;
+  return `/uploads/${safeFolder}/${fileName}`;
 };

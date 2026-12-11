@@ -4,6 +4,7 @@ import { Farmer } from "../user/farmer/farmerModels.js";
 import { resolveEffectivePrice } from "../milk-prices/milkPrice.service.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { buildPaginationMeta, getPagination } from "../../utils/pagination.js";
+import { escapeSearchPattern } from "../../utils/regex.js";
 import { buildFarmerLookupMap } from "../../utils/dsaHelpers.js";
 
 const NUMBER_WORDS = {
@@ -187,14 +188,17 @@ export const listMilkRecords = async (filter, query) => {
   if (query.farmerId) dbFilter.farmerId = query.farmerId;
 
   if (query.search && filter.milkmanId) {
-    const regex = new RegExp(query.search.trim(), "i");
-    const matchingFarmers = await Farmer.find({
-      milkmanId: filter.milkmanId,
-      $or: [{ farmerName: regex }, { farmerCode: regex }, { mobileNumber: regex }],
-    })
-      .select("_id")
-      .lean();
-    dbFilter.farmerId = { $in: matchingFarmers.map((f) => f._id) };
+    const safePattern = escapeSearchPattern(query.search);
+    if (safePattern) {
+      const regexFilter = { $regex: safePattern, $options: "i" };
+      const matchingFarmers = await Farmer.find({
+        milkmanId: filter.milkmanId,
+        $or: [{ farmerName: regexFilter }, { farmerCode: regexFilter }, { mobileNumber: regexFilter }],
+      })
+        .select("_id")
+        .lean();
+      dbFilter.farmerId = { $in: matchingFarmers.map((f) => f._id) };
+    }
   }
 
   const [items, total] = await Promise.all([
