@@ -144,6 +144,10 @@ export default function MilkmanDashboard() {
   const [physicalEditedNote, setPhysicalEditedNote] = useState("");
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [brokenPhotoIndices, setBrokenPhotoIndices] = useState({});
+  const [storedLogPage, setStoredLogPage] = useState(1);
+ const [physicalOcrPage, setPhysicalOcrPage] = useState(1);
+
+ const OCR_ROWS_PER_PAGE = 10;
 
   // Requests Reject Reason modal
   const [rejectTargetId, setRejectTargetId] = useState(null);
@@ -361,10 +365,11 @@ export default function MilkmanDashboard() {
           ) {
             continue;
           }
-          if (!map.has(r.date)) map.set(r.date, { date: r.date, morning: 0, evening: 0 });
+          if (!map.has(r.date)) map.set(r.date, { date: r.date, morning: 0, evening: 0, amount: 0 });
           const item = map.get(r.date);
           if (r.session === "MORNING") item.morning += Number(r.quantityLitres || 0);
           else item.evening += Number(r.quantityLitres || 0);
+          item.amount += Number(r.totalAmount || 0);
         }
         setStoredOnlyLogs(Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date)));
       } catch {
@@ -891,6 +896,26 @@ export default function MilkmanDashboard() {
     { id: "profile", label: "Profile Settings", icon: Settings },
     { id: "support", label: "Help & Support", icon: HelpCircle },
   ];
+
+   const storedLogTotalPages = Math.max(
+  1,
+  Math.ceil(storedOnlyLogs.length / OCR_ROWS_PER_PAGE)
+);
+
+const physicalOcrTotalPages = Math.max(
+  1,
+  Math.ceil(physicalRows.length / OCR_ROWS_PER_PAGE)
+);
+
+const paginatedStoredLogs = storedOnlyLogs.slice(
+  (storedLogPage - 1) * OCR_ROWS_PER_PAGE,
+  storedLogPage * OCR_ROWS_PER_PAGE
+);
+
+const paginatedPhysicalRows = physicalRows.slice(
+  (physicalOcrPage - 1) * OCR_ROWS_PER_PAGE,
+  physicalOcrPage * OCR_ROWS_PER_PAGE
+);
 
   return (
     <SidebarShell
@@ -2064,28 +2089,44 @@ export default function MilkmanDashboard() {
                   ) : storedOnlyLogs.length === 0 ? (
                     <p className="p-4 text-xs text-gray-500">No stored milk logs found for this farmer &amp; period.</p>
                   ) : (
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-gray-50 border-b text-gray-500 uppercase">
-                        <tr>
-                          <th className="px-3 py-2">Date</th>
-                          <th className="px-3 py-2">Morning (L)</th>
-                          <th className="px-3 py-2">Evening (L)</th>
-                          <th className="px-3 py-2">Total (L)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100">
-                        {storedOnlyLogs.map((d) => (
-                          <tr key={d.date}>
-                            <td className="px-3 py-2 tabular-nums">{formatDisplayDate(d.date)}</td>
-                            <td className="px-3 py-2 font-semibold tabular-nums">{d.morning.toFixed(1)}</td>
-                            <td className="px-3 py-2 font-semibold tabular-nums">{d.evening.toFixed(1)}</td>
-                            <td className="px-3 py-2 font-bold text-[#145d35] tabular-nums">
-                              {(d.morning + d.evening).toFixed(1)}
-                            </td>
+                    <>
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-gray-50 border-b text-gray-500 uppercase">
+                          <tr>
+                            <th className="px-3 py-2">Date</th>
+                            <th className="px-3 py-2">Morning (L)</th>
+                            <th className="px-3 py-2">Evening (L)</th>
+                            <th className="px-3 py-2">Total (L)</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {storedOnlyLogs.map((d) => (
+                            <tr key={d.date}>
+                              <td className="px-3 py-2 tabular-nums">{formatDisplayDate(d.date)}</td>
+                              <td className="px-3 py-2 font-semibold tabular-nums">{d.morning.toFixed(1)}</td>
+                              <td className="px-3 py-2 font-semibold tabular-nums">{d.evening.toFixed(1)}</td>
+                              <td className="px-3 py-2 font-bold text-[#145d35] tabular-nums">
+                                {(d.morning + d.evening).toFixed(1)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/70 border-t border-emerald-200 px-4 py-2.5 text-xs">
+                        <span className="font-semibold text-gray-700">
+                          Total Litres:{" "}
+                          <span className="font-bold text-[#145d35] tabular-nums">
+                            {storedOnlyLogs.reduce((s, d) => s + d.morning + d.evening, 0).toFixed(1)} L
+                          </span>
+                        </span>
+                        <span className="font-semibold text-gray-700">
+                          Total Amount:{" "}
+                          <span className="font-bold text-[#145d35] tabular-nums">
+                            ₹{storedOnlyLogs.reduce((s, d) => s + Number(d.amount || 0), 0).toFixed(2)}
+                          </span>
+                        </span>
+                      </div>
+                    </>
                   )}
                 </div>
               )}
@@ -2108,6 +2149,8 @@ export default function MilkmanDashboard() {
                         ]);
                         setSelectedComparison(cmp.data.data);
                         setSelectedOcrFarmerPrices(prRes?.data?.data || null);
+                        setStoredLogPage(1);
+                        setPhysicalOcrPage(1);
                       }}
                       className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
                         selectedComparison?.submission?._id === s._id
@@ -2219,49 +2262,109 @@ export default function MilkmanDashboard() {
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
-                              {physicalRows.map((d, idx) => (
-                                <tr key={`ph-${d.date}`}>
-                                  <td className="px-3 py-2 tabular-nums">{formatDisplayDate(d.date)}</td>
-                                  <td className="px-3 py-1.5">
-                                    <input
-                                      type="number"
-                                      step="0.1"
-                                      min="0"
-                                      value={d.morningLitres}
-                                      onChange={(e) => {
-                                        const val = parseFloat(e.target.value);
-                                        setPhysicalRows((prev) =>
-                                          prev.map((r, i) =>
-                                            i === idx ? { ...r, morningLitres: Number.isFinite(val) ? val : 0 } : r
-                                          )
-                                        );
-                                        setPhysicalEdited(true);
-                                      }}
-                                      className="w-20 rounded-lg border border-gray-300 px-2 py-1 text-xs font-semibold tabular-nums"
-                                    />
-                                  </td>
-                                  <td className="px-3 py-1.5">
-                                    <input
-                                      type="number"
-                                      step="0.1"
-                                      min="0"
-                                      value={d.eveningLitres}
-                                      onChange={(e) => {
-                                        const val = parseFloat(e.target.value);
-                                        setPhysicalRows((prev) =>
-                                          prev.map((r, i) =>
-                                            i === idx ? { ...r, eveningLitres: Number.isFinite(val) ? val : 0 } : r
-                                          )
-                                        );
-                                        setPhysicalEdited(true);
-                                      }}
-                                      className="w-20 rounded-lg border border-gray-300 px-2 py-1 text-xs font-semibold tabular-nums"
-                                    />
-                                  </td>
-                                </tr>
-                              ))}
+                              {paginatedPhysicalRows.map((d, idx) => {
+                                const actualIdx = (physicalOcrPage - 1) * OCR_ROWS_PER_PAGE + idx;
+                                return (
+                                  <tr key={`ph-${d.date}`}>
+                                    <td className="px-3 py-2 tabular-nums">{formatDisplayDate(d.date)}</td>
+                                    <td className="px-3 py-1.5">
+                                      <input
+                                        type="number"
+                                        step="0.1"
+                                        min="0"
+                                        value={d.morningLitres}
+                                        onChange={(e) => {
+                                          const val = parseFloat(e.target.value);
+                                          setPhysicalRows((prev) =>
+                                            prev.map((r, i) =>
+                                              i === actualIdx
+                                                ? { ...r, morningLitres: Number.isFinite(val) ? val : 0 }
+                                                : r
+                                            )
+                                          );
+                                          setPhysicalEdited(true);
+                                        }}
+                                        className="w-20 rounded-lg border border-gray-300 px-2 py-1 text-xs font-semibold tabular-nums"
+                                      />
+                                    </td>
+                                    <td className="px-3 py-1.5">
+                                      <input
+                                        type="number"
+                                        step="0.1"
+                                        min="0"
+                                        value={d.eveningLitres}
+                                        onChange={(e) => {
+                                          const val = parseFloat(e.target.value);
+                                          setPhysicalRows((prev) =>
+                                            prev.map((r, i) =>
+                                              i === actualIdx
+                                                ? { ...r, eveningLitres: Number.isFinite(val) ? val : 0 }
+                                                : r
+                                            )
+                                          );
+                                          setPhysicalEdited(true);
+                                        }}
+                                        className="w-20 rounded-lg border border-gray-300 px-2 py-1 text-xs font-semibold tabular-nums"
+                                      />
+                                    </td>
+                                  </tr>
+                                );
+                              })}
                             </tbody>
                           </table>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50/70 border border-emerald-200 px-3 py-2 text-xs">
+                            {(() => {
+                              const totalLitres = physicalRows.reduce(
+                                (s, d) => s + Number(d.morningLitres || 0) + Number(d.eveningLitres || 0),
+                                0
+                              );
+                              const rate = Number(selectedOcrFarmerPrices?.cowPrice || 0);
+                              return (
+                                <>
+                                  <span className="font-semibold text-gray-700">
+                                    Total Litres:{" "}
+                                    <span className="font-bold text-[#145d35] tabular-nums">
+                                      {totalLitres.toFixed(1)} L
+                                    </span>
+                                  </span>
+                                  <span className="font-semibold text-gray-700">
+                                    Total Amount{rate > 0 ? ` (@ ₹${rate}/L)` : ""}:{" "}
+                                    <span className="font-bold text-[#145d35] tabular-nums">
+                                      ₹{(totalLitres * rate).toFixed(2)}
+                                    </span>
+                                  </span>
+                                </>
+                              );
+                            })()}
+                          </div>
+
+                          <div className="flex items-center justify-between mt-3 text-xs text-gray-600">
+                            <span>
+                              Page {physicalOcrPage} of {physicalOcrTotalPages} (Showing{" "}
+                              {paginatedPhysicalRows.length} of {physicalRows.length})
+                            </span>
+
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                disabled={physicalOcrPage <= 1}
+                                onClick={() => setPhysicalOcrPage((p) => p - 1)}
+                                className="rounded-lg border px-3 py-1 disabled:opacity-40"
+                              >
+                                Previous
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={physicalOcrPage >= physicalOcrTotalPages}
+                                onClick={() => setPhysicalOcrPage((p) => p + 1)}
+                                className="rounded-lg border px-3 py-1 disabled:opacity-40"
+                              >
+                                Next
+                              </button>
+                            </div>
+                          </div>
                         </div>
 
                         <div className="rounded-2xl bg-white border border-gray-200 p-4 space-y-3">
@@ -2333,6 +2436,24 @@ export default function MilkmanDashboard() {
                     }
                     const dailyRows = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
 
+                    const paginatedStoredCompareRows = dailyRows.slice(
+  (storedLogPage - 1) * OCR_ROWS_PER_PAGE,
+  storedLogPage * OCR_ROWS_PER_PAGE
+);
+
+const paginatedPhysicalCompareRows = dailyRows.slice(
+  (physicalOcrPage - 1) * OCR_ROWS_PER_PAGE,
+  physicalOcrPage * OCR_ROWS_PER_PAGE
+);
+
+const totalComparePages = Math.max(
+  1,
+  Math.ceil(dailyRows.length / OCR_ROWS_PER_PAGE)
+);
+const ocrRate = Number(selectedOcrFarmerPrices?.cowPrice || 0);
+const storedCompareTotalLitres = dailyRows.reduce((s, d) => s + d.storedAm + d.storedPm, 0);
+const ocrCompareTotalLitres = dailyRows.reduce((s, d) => s + d.ocrAm + d.ocrPm, 0);
+
                     return (
                       <div className="grid lg:grid-cols-2 gap-4">
                         <div className="rounded-2xl bg-white border border-gray-200 p-4 overflow-x-auto">
@@ -2348,7 +2469,7 @@ export default function MilkmanDashboard() {
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
-                              {dailyRows.map((d) => (
+                             {paginatedStoredCompareRows.map((d) => (
                                 <tr key={`st-${d.date}`}>
                                   <td className="px-3 py-2 tabular-nums">{formatDisplayDate(d.date)}</td>
                                   <td className="px-3 py-2 font-semibold tabular-nums">{d.storedAm}</td>
@@ -2357,6 +2478,48 @@ export default function MilkmanDashboard() {
                               ))}
                             </tbody>
                           </table>
+
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50/70 border border-emerald-200 px-3 py-2 text-xs">
+                            <span className="font-semibold text-gray-700">
+                              Total Litres:{" "}
+                              <span className="font-bold text-[#145d35] tabular-nums">
+                                {storedCompareTotalLitres.toFixed(1)} L
+                              </span>
+                            </span>
+                            <span className="font-semibold text-gray-700">
+                              Total Amount{ocrRate > 0 ? ` (@ ₹${ocrRate}/L)` : ""}:{" "}
+                              <span className="font-bold text-[#145d35] tabular-nums">
+                                ₹{(storedCompareTotalLitres * ocrRate).toFixed(2)}
+                              </span>
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between mt-3 text-xs text-gray-600">
+                            <span>
+                              Page {storedLogPage} of {totalComparePages} (Showing{" "}
+                              {paginatedStoredCompareRows.length} of {dailyRows.length})
+                            </span>
+
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                disabled={storedLogPage <= 1}
+                                onClick={() => setStoredLogPage((p) => p - 1)}
+                                className="rounded-lg border px-3 py-1 disabled:opacity-40"
+                              >
+                                Previous
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={storedLogPage >= totalComparePages}
+                                onClick={() => setStoredLogPage((p) => p + 1)}
+                                className="rounded-lg border px-3 py-1 disabled:opacity-40"
+                              >
+                                Next
+                              </button>
+                            </div>
+                          </div>
                         </div>
 
                         <div className="rounded-2xl bg-white border border-gray-200 p-4 overflow-x-auto">
@@ -2372,7 +2535,7 @@ export default function MilkmanDashboard() {
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
-                              {dailyRows.map((d) => {
+                              {paginatedPhysicalCompareRows.map((d) => {
                                 const diffAm = Math.abs(d.storedAm - d.ocrAm) > 0.01;
                                 const diffPm = Math.abs(d.storedPm - d.ocrPm) > 0.01;
                                 return (
@@ -2388,6 +2551,48 @@ export default function MilkmanDashboard() {
                               })}
                             </tbody>
                           </table>
+
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50/70 border border-emerald-200 px-3 py-2 text-xs">
+                            <span className="font-semibold text-gray-700">
+                              Total Litres:{" "}
+                              <span className="font-bold text-[#145d35] tabular-nums">
+                                {ocrCompareTotalLitres.toFixed(1)} L
+                              </span>
+                            </span>
+                            <span className="font-semibold text-gray-700">
+                              Total Amount{ocrRate > 0 ? ` (@ ₹${ocrRate}/L)` : ""}:{" "}
+                              <span className="font-bold text-[#145d35] tabular-nums">
+                                ₹{(ocrCompareTotalLitres * ocrRate).toFixed(2)}
+                              </span>
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between mt-3 text-xs text-gray-600">
+                            <span>
+                              Page {physicalOcrPage} of {totalComparePages} (Showing{" "}
+                              {paginatedPhysicalCompareRows.length} of {dailyRows.length})
+                            </span>
+
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                disabled={physicalOcrPage <= 1}
+                                onClick={() => setPhysicalOcrPage((p) => p - 1)}
+                                className="rounded-lg border px-3 py-1 disabled:opacity-40"
+                              >
+                                Previous
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={physicalOcrPage >= totalComparePages}
+                                onClick={() => setPhysicalOcrPage((p) => p + 1)}
+                                className="rounded-lg border px-3 py-1 disabled:opacity-40"
+                              >
+                                Next
+                              </button>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     );
