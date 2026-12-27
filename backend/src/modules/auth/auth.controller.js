@@ -85,7 +85,11 @@ export const farmerLoginController = async (req, res, next) => {
 };
 
 export const logoutController = async (_req, res) => {
-  res.clearCookie("paalnote_session", { path: "/" });
+  res.clearCookie("paalnote_session", { 
+    httpOnly: true,
+    sameSite: "none",
+    secure: true,
+    path: "/",});
   return sendSuccess(res, 200, { loggedOut: true }, "Logged out");
 };
 
