@@ -332,22 +332,7 @@ export default function LandingAuthPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            {user ? (
-              <>
-                <button
-                  onClick={() => navigateByRole(user.role)}
-                  className="rounded-xl bg-[#145d35] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0d4225]"
-                >
-                  Open {user.role} Dashboard
-                </button>
-                <button
-                  onClick={logout}
-                  className="rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                >
-                  Logout
-                </button>
-              </>
-            ) : (
+            { (
               <>
                 <button
                   onClick={() => {
