@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 import { env } from "./env.js";
 
@@ -11,17 +12,20 @@ const connectDB = async () => {
   try {
     const conn = await mongoose.connect(env.MONGODB_URI, {
       maxPoolSize: 10,
-      minPoolSize: 2,
-      serverSelectionTimeoutMS: 5000,
+      minPoolSize: 0,
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 15000,
       socketTimeoutMS: 45000,
     });
 
     isConnected = true;
     console.log(`MongoDB connected: ${conn.connection.name}`);
+
     return conn.connection;
   } catch (error) {
-    console.error("MongoDB connection failed:", error.message);
-    process.exit(1);
+    isConnected = false;
+    console.error("MongoDB connection failed:", error);
+    throw error;
   }
 };
 
